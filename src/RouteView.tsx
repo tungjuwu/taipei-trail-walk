@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import * as maplibregl from 'maplibre-gl'
 import 'maplibre-gl/dist/maplibre-gl.css'
 import workerUrl from 'maplibre-gl/dist/maplibre-gl-worker.mjs?url'
-import type { Route, Stop } from './types'
+import type { HistoricLayer, Route, Stop } from './types'
 import { distanceM, formatDistance, type LngLat } from './geo'
 import { speak, stopSpeaking, speechSupported } from './speech'
 
@@ -15,6 +15,9 @@ const LAYERS = [
   { id: 'PHOTO2', label: '空照' },
 ] as const
 const tile = (layer: string) => `https://wmts.nlsc.gov.tw/wmts/${layer}/default/GoogleMapsCompatible/{z}/{y}/{x}`
+// 古地圖：中研院人社中心 GIS 專題中心「臺北百年歷史地圖」WMTS（非商業使用，須標示來源）
+const SINICA_ATTR = '中央研究院人社中心 GIS 專題中心「臺北百年歷史地圖」'
+const historicTile = (h: HistoricLayer) => `https://gis.sinica.edu.tw/taipei/file-exists.php?img=${h.id}-${h.fmt}-{z}-{x}-{y}`
 const COLOR = { culture: '#b2401f', mountain: '#2f6b4f' }
 
 type GpsState = 'off' | 'seeking' | 'ok' | 'weak' | 'denied'
@@ -39,6 +42,10 @@ export default function RouteView({ route }: { route: Route }) {
   const [speaking, setSpeaking] = useState(false)
   const [autoSpeak, setAutoSpeak] = useState(true)
   const [listOpen, setListOpen] = useState(false)
+  const [historic, setHistoric] = useState<HistoricLayer | null>(null)
+  const [historyOn, setHistoryOn] = useState(false)
+  const [opacity, setOpacity] = useState(0.75)
+  const [mapReady, setMapReady] = useState(false)
   const color = COLOR[route.kind]
 
   const nextStop = useMemo(() => route.stops.find(s => !visited.has(s.id)) ?? null, [route, visited])
@@ -46,7 +53,7 @@ export default function RouteView({ route }: { route: Route }) {
 
   // 地圖初始化
   useEffect(() => {
-    const coords = route.stops.map(s => [s.lng, s.lat] as LngLat)
+    const coords = route.path ?? route.stops.map(s => [s.lng, s.lat] as LngLat)
     const bounds = coords.reduce((b, c) => b.extend(c), new maplibregl.LngLatBounds(coords[0], coords[0]))
     const map = new maplibregl.Map({
       container: el.current!,
@@ -63,6 +70,7 @@ export default function RouteView({ route }: { route: Route }) {
       map.addSource('route', { type: 'geojson', data: { type: 'Feature', properties: {}, geometry: { type: 'LineString', coordinates: coords } } })
       map.addLayer({ id: 'route-casing', type: 'line', source: 'route', paint: { 'line-color': '#fff', 'line-width': 9 }, layout: { 'line-join': 'round', 'line-cap': 'round' } })
       map.addLayer({ id: 'route', type: 'line', source: 'route', paint: { 'line-color': color, 'line-width': 5 }, layout: { 'line-join': 'round', 'line-cap': 'round' } })
+      setMapReady(true)
     })
     mapRef.current = map
     return () => { map.remove(); mapRef.current = null }
@@ -75,6 +83,22 @@ export default function RouteView({ route }: { route: Route }) {
     const src = map?.getSource('base') as maplibregl.RasterTileSource | undefined
     if (src) src.setTiles([tile(layer)])
   }, [layer])
+
+  // 古地圖疊圖（放在路線下面，透明度可調）
+  useEffect(() => {
+    const map = mapRef.current
+    if (!map || !mapReady) return
+    if (map.getLayer('historic')) map.removeLayer('historic')
+    if (map.getSource('historic')) map.removeSource('historic')
+    if (!historyOn || !historic) return
+    map.addSource('historic', { type: 'raster', tiles: [historicTile(historic)], tileSize: 256, maxzoom: historic.maxzoom, attribution: SINICA_ATTR })
+    map.addLayer({ id: 'historic', type: 'raster', source: 'historic', paint: { 'raster-opacity': opacity } }, 'route-casing')
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [historyOn, historic, mapReady])
+  useEffect(() => {
+    const map = mapRef.current
+    if (map?.getLayer('historic')) map.setPaintProperty('historic', 'raster-opacity', opacity)
+  }, [opacity])
 
   // 站牌標記（招牌動作：編號站牌，下一站放大、已到站變淡）
   useEffect(() => {
@@ -150,8 +174,24 @@ export default function RouteView({ route }: { route: Route }) {
           {LAYERS.map(l => (
             <button key={l.id} aria-pressed={layer === l.id} onClick={() => setLayer(l.id)}>{l.label}</button>
           ))}
-          <button disabled title="中研院古地圖授權處理中">古地圖</button>
+          <button aria-pressed={historyOn} disabled={!route.historic?.length}
+            onClick={() => { setHistoryOn(o => !o); setHistoric(h => h ?? route.historic?.[0] ?? null) }}>古地圖</button>
         </div>
+        {historyOn && route.historic && (
+          <div className="history" role="group" aria-label="古地圖年代與透明度">
+            <div className="years">
+              {route.historic.map(h => (
+                <button key={h.id} aria-pressed={historic?.id === h.id} onClick={() => setHistoric(h)} title={h.title}>{h.label}</button>
+              ))}
+            </div>
+            <label className="fade">
+              <span>今</span>
+              <input type="range" min="0" max="1" step="0.05" value={opacity} onChange={e => setOpacity(Number(e.target.value))} aria-label="古地圖透明度" />
+              <span>昔</span>
+            </label>
+            {historic && <p className="history-title">{historic.title}<small>來源：{SINICA_ATTR}</small></p>}
+          </div>
+        )}
       </div>
 
       {gpsText && <p className={`gps ${gps}`} role="status">{gpsText}</p>}

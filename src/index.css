@@ -79,3 +79,13 @@ button{font:inherit;color:inherit;cursor:pointer}
 .sources ul{margin:0;padding-left:1.2em}
 .sources li{margin:4px 0}
 .sources a{color:var(--c)}
+
+/* 古地圖面板 */
+.history{width:100%;background:#fff;border-radius:16px;padding:10px 12px;box-shadow:0 2px 8px rgba(28,35,33,.18);display:grid;gap:6px}
+.years{display:flex;gap:6px;overflow-x:auto}
+.years button{flex:none;min-height:40px;padding:0 14px;border-radius:999px;border:1px solid var(--line);background:#fff;font-size:15px;font-weight:700;font-variant-numeric:tabular-nums}
+.years button[aria-pressed=true]{background:var(--c);border-color:var(--c);color:#fff}
+.fade{display:flex;align-items:center;gap:10px;font-weight:700;font-size:15px;min-height:44px}
+.fade input{flex:1;accent-color:var(--c);height:28px}
+.history-title{margin:0;font-size:14px;font-weight:700}
+.history-title small{display:block;font-weight:400;color:var(--ink-2)}
