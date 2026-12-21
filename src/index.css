@@ -38,7 +38,7 @@ button{font:inherit;color:inherit;cursor:pointer}
 .gps{position:absolute;left:12px;right:12px;top:calc(124px + env(safe-area-inset-top));margin:0;padding:10px 14px;border-radius:10px;background:#fff;font-size:15px;box-shadow:0 2px 8px rgba(28,35,33,.18)}
 .gps.weak{color:var(--warn);border:1px solid var(--warn)}
 .gps.denied{color:var(--err);border:1px solid var(--err)}
-.locate{position:absolute;right:12px;bottom:calc(112px + env(safe-area-inset-bottom))}
+.locate{position:absolute;right:12px;bottom:calc(var(--sheet-h,100px) + 12px)}
 .me{width:20px;height:20px;border-radius:50%;background:var(--here);border:3px solid #fff;box-shadow:0 0 0 6px color-mix(in srgb,var(--here) 25%,transparent)}
 
 .stop-pin{width:34px;height:34px;border-radius:50%;border:3px solid #fff;background:var(--c);color:#fff;font-weight:900;font-size:15px;font-variant-numeric:tabular-nums;box-shadow:0 2px 6px rgba(28,35,33,.35);padding:0;transition:transform .2s ease-out}
@@ -79,3 +79,16 @@ button{font:inherit;color:inherit;cursor:pointer}
 .sources ul{margin:0;padding-left:1.2em}
 .sources li{margin:4px 0}
 .sources a{color:var(--c)}
+
+/* 地圖出處：放在收合抽屜與定位鈕上方，不被遮住 */
+.guide .maplibregl-ctrl-bottom-left{bottom:calc(var(--sheet-h,100px) + 12px)}
+.topbar,.gps,.locate{z-index:3}.sheet,.stop-panel{z-index:4}
+.guide .maplibregl-ctrl-attrib{font-size:12px;background:rgba(255,255,255,.85);border-radius:0 6px 6px 0;margin:0}
+.guide .maplibregl-ctrl-attrib a{color:var(--ink)}
+
+/* 離線下載 */
+.tnum{font-variant-numeric:tabular-nums}
+.offline{padding:12px 6px 0;border-top:1px solid var(--line);margin-top:10px}
+.offline p{margin:0}
+.offline .progress{margin-top:8px}
+.outline-btn{width:100%;min-height:48px;border:2px solid var(--c);border-radius:12px;background:#fff;color:var(--c);font-weight:700}

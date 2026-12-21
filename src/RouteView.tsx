@@ -5,6 +5,7 @@ import workerUrl from 'maplibre-gl/dist/maplibre-gl-worker.mjs?url'
 import type { Route, Stop } from './types'
 import { distanceM, formatDistance, type LngLat } from './geo'
 import { speak, stopSpeaking, speechSupported } from './speech'
+import { downloadTiles, isDownloaded, offlineSupported, routeTiles } from './offline'
 
 maplibregl.setWorkerUrl(workerUrl)
 
@@ -58,7 +59,8 @@ export default function RouteView({ route }: { route: Route }) {
         layers: [{ id: 'base', type: 'raster', source: 'base' }],
       },
     })
-    map.addControl(new maplibregl.AttributionControl({ compact: true }), 'bottom-left')
+    // 不收合：NLSC 授權要求標示出處；CSS 把它放在底部抽屜上方
+    map.addControl(new maplibregl.AttributionControl({ compact: false }), 'bottom-left')
     map.on('load', () => {
       map.addSource('route', { type: 'geojson', data: { type: 'Feature', properties: {}, geometry: { type: 'LineString', coordinates: coords } } })
       map.addLayer({ id: 'route-casing', type: 'line', source: 'route', paint: { 'line-color': '#fff', 'line-width': 9 }, layout: { 'line-join': 'round', 'line-cap': 'round' } })
@@ -132,13 +134,45 @@ export default function RouteView({ route }: { route: Route }) {
     setSpeaking(true); speak(narration(s, route.stops.indexOf(s)), () => setSpeaking(false))
   }
   const recenter = () => { if (me) mapRef.current?.easeTo({ center: me, zoom: 17 }) }
+  // 離線下載目前底圖的路線圖磚
+  const [dlState, setDl] = useState<{ layer: string; done: number; total: number; failed?: number } | null>(null)
+  const dl = dlState?.layer === layer ? dlState : null
+  const [dlVersion, setDlVersion] = useState(0)
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  const downloaded = useMemo(() => isDownloaded(route.id, layer), [route.id, layer, dlVersion])
+  const tileUrls = useMemo(() => routeTiles(route.stops.map(s => [s.lng, s.lat] as LngLat), layer), [route, layer])
+  const dlAbort = useRef<AbortController | null>(null)
+  useEffect(() => () => dlAbort.current?.abort(), [])
+  const downloadOffline = async () => {
+    dlAbort.current?.abort()
+    const ac = new AbortController(); dlAbort.current = ac
+    const l = layer
+    setDl({ layer: l, done: 0, total: tileUrls.length })
+    const failed = await downloadTiles(route.id, l, tileUrls, (done, total) => setDl({ layer: l, done, total }), ac.signal)
+    if (ac.signal.aborted) return
+    setDl({ layer: l, done: tileUrls.length, total: tileUrls.length, failed })
+    setDlVersion(v => v + 1)
+  }
+  const layerLabel = LAYERS.find(l => l.id === layer)?.label ?? ''
+
+  // 依底部抽屜實際高度擺放定位鈕與地圖出處，避免被蓋住
+  const guideEl = useRef<HTMLDivElement>(null)
+  const sheetEl = useRef<HTMLElement>(null)
+  useEffect(() => {
+    const sheet = sheetEl.current, guide = guideEl.current
+    if (!sheet || !guide) return
+    const ro = new ResizeObserver(() => guide.style.setProperty('--sheet-h', `${sheet.offsetHeight}px`))
+    ro.observe(sheet)
+    return () => ro.disconnect()
+  }, [])
+
   const resetProgress = () => { setVisited(new Set()); try { localStorage.removeItem(storeKey(route.id)) } catch { /* noop */ } }
 
   const distToNext = me && nextStop ? distanceM(me, [nextStop.lng, nextStop.lat]) : null
   const gpsText = { off: '', seeking: '正在取得位置…', ok: '', weak: 'GPS 訊號弱，位置可能不準', denied: '無法取得位置。請在瀏覽器設定中允許定位，或點地圖上的站牌手動瀏覽。' }[gps]
 
   return (
-    <div className="guide" style={{ ['--c' as string]: color }}>
+    <div ref={guideEl} className="guide" style={{ ['--c' as string]: color }}>
       <div ref={el} className="map" />
 
       <div className="topbar">
@@ -160,7 +194,7 @@ export default function RouteView({ route }: { route: Route }) {
         <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><circle cx="12" cy="12" r="4" fill="currentColor"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3" stroke="currentColor" strokeWidth="2" strokeLinecap="round"/><circle cx="12" cy="12" r="7.5" fill="none" stroke="currentColor" strokeWidth="2"/></svg>
       </button>
 
-      <section className={`sheet ${listOpen ? 'expanded' : ''}`} aria-label="路線進度">
+      <section ref={sheetEl} className={`sheet ${listOpen ? 'expanded' : ''}`} aria-label="路線進度">
         <button className="sheet-head" onClick={() => setListOpen(o => !o)} aria-expanded={listOpen}>
           {nextStop ? (
             <span><b>下一站 {nextIndex + 1}／{route.stops.length}：{nextStop.name}</b>
@@ -189,6 +223,23 @@ export default function RouteView({ route }: { route: Route }) {
               <button className="text-btn" onClick={resetProgress}>重新開始</button>
             </div>
             {!speechSupported && <p className="hint">這個瀏覽器不支援語音朗讀，景點會以文字顯示。</p>}
+            {offlineSupported && (
+              <div className="offline">
+                {dl && dl.done < dl.total ? (
+                  <p role="status">下載「{layerLabel}」離線地圖中… <span className="tnum">{dl.done}／{dl.total}</span>
+                    <span className="progress"><span style={{ width: `${(dl.done / dl.total) * 100}%` }} /></span></p>
+                ) : downloaded ? (
+                  <p role="status">「{layerLabel}」離線地圖已下載，沒有訊號時也看得到路線周邊。</p>
+                ) : (
+                  <>
+                    <button className="outline-btn" onClick={downloadOffline}>下載「{layerLabel}」離線地圖</button>
+                    <p className="hint">
+                      {dl?.failed ? `有 ${dl.failed} 張圖下載失敗，請在有網路時再試一次。` : `約 ${tileUrls.length} 張圖，建議在 Wi-Fi 下載。路線、景點文字已自動離線保存。`}
+                    </p>
+                  </>
+                )}
+              </div>
+            )}
           </div>
         )}
       </section>
