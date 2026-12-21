@@ -35,7 +35,7 @@ button{font:inherit;color:inherit;cursor:pointer}
 .layers button{flex:1;min-height:42px;border:0;background:none;border-radius:999px;font-size:15px;font-weight:700;padding:0 10px}
 .layers button[aria-pressed=true]{background:var(--c);color:#fff}
 .layers button:disabled{color:#8a908d;cursor:default}
-.gps{position:absolute;left:12px;right:12px;top:calc(124px + env(safe-area-inset-top));margin:0;padding:10px 14px;border-radius:10px;background:#fff;font-size:15px;box-shadow:0 2px 8px rgba(28,35,33,.18)}
+.gps{width:100%;margin:0;padding:10px 14px;border-radius:10px;background:#fff;font-size:15px;box-shadow:0 2px 8px rgba(28,35,33,.18)}
 .gps.weak{color:var(--warn);border:1px solid var(--warn)}
 .gps.denied{color:var(--err);border:1px solid var(--err)}
 .locate{position:absolute;right:12px;bottom:calc(var(--sheet-h,100px) + 12px)}
@@ -82,8 +82,8 @@ button{font:inherit;color:inherit;cursor:pointer}
 
 /* 地圖出處：放在收合抽屜與定位鈕上方，不被遮住 */
 .guide .maplibregl-ctrl-bottom-left{bottom:calc(var(--sheet-h,100px) + 12px)}
-.topbar,.gps,.locate{z-index:3}.sheet,.stop-panel{z-index:4}
-.guide .maplibregl-ctrl-attrib{font-size:12px;background:rgba(255,255,255,.85);border-radius:0 6px 6px 0;margin:0}
+.topbar,.locate{z-index:3}.sheet,.stop-panel{z-index:4}
+.guide .maplibregl-ctrl-attrib{max-width:calc(100vw - 76px);font-size:12px;background:rgba(255,255,255,.85);border-radius:0 6px 6px 0;margin:0}
 .guide .maplibregl-ctrl-attrib a{color:var(--ink)}
 
 /* 離線下載 */
@@ -92,3 +92,13 @@ button{font:inherit;color:inherit;cursor:pointer}
 .offline p{margin:0}
 .offline .progress{margin-top:8px}
 .outline-btn{width:100%;min-height:48px;border:2px solid var(--c);border-radius:12px;background:#fff;color:var(--c);font-weight:700}
+
+/* 古地圖面板 */
+.history{width:100%;background:#fff;border-radius:16px;padding:10px 12px;box-shadow:0 2px 8px rgba(28,35,33,.18);display:grid;gap:6px}
+.years{display:flex;gap:6px;overflow-x:auto}
+.years button{flex:none;min-height:40px;padding:0 14px;border-radius:999px;border:1px solid var(--line);background:#fff;font-size:15px;font-weight:700;font-variant-numeric:tabular-nums}
+.years button[aria-pressed=true]{background:var(--c);border-color:var(--c);color:#fff}
+.fade{display:flex;align-items:center;gap:10px;font-weight:700;font-size:15px;min-height:44px}
+.fade input{flex:1;accent-color:var(--c);height:28px}
+.history-title{margin:0;font-size:14px;font-weight:700}
+.history-title small{display:block;font-weight:400;color:var(--ink-2)}
