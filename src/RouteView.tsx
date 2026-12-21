@@ -192,9 +192,9 @@ export default function RouteView({ route }: { route: Route }) {
             {historic && <p className="history-title">{historic.title}<small>來源：{SINICA_ATTR}</small></p>}
           </div>
         )}
+        {gpsText && <p className={`gps ${gps}`} role="status">{gpsText}</p>}
       </div>
 
-      {gpsText && <p className={`gps ${gps}`} role="status">{gpsText}</p>}
 
       <button className="icon-btn locate" onClick={recenter} disabled={!me} aria-label="回到我的位置">
         <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><circle cx="12" cy="12" r="4" fill="currentColor"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3" stroke="currentColor" strokeWidth="2" strokeLinecap="round"/><circle cx="12" cy="12" r="7.5" fill="none" stroke="currentColor" strokeWidth="2"/></svg>
