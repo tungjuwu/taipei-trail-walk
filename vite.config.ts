@@ -17,7 +17,7 @@ export default defineConfig({
         icons: [],
       },
       workbox: {
-        globPatterns: ['**/*.{js,css,html,json,geojson,svg,png}'],
+        globPatterns: ['**/*.{js,mjs,css,html,json,svg,png}'],
         runtimeCaching: [
           {
             urlPattern: /^https:\/\/wmts\.nlsc\.gov\.tw\/.*/,

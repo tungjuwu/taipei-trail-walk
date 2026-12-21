@@ -1,0 +1,56 @@
+{
+  "_note": "座標為初步估計（coordVerified:false），上線前需實地校正。text 由產品負責人撰寫；sources 為建議參考出處，撰寫時請核對。",
+  "routes": [
+    {
+      "id": "dadaocheng",
+      "name": "大稻埕文化徑",
+      "kind": "culture",
+      "summary": "從二二八的起點走到淡水河畔，經過茶行、城隍廟與洋樓，看見大稻埕百年的商業與人。",
+      "distanceKm": 1.6,
+      "minutes": 60,
+      "stops": [
+        { "id": "tianma", "name": "天馬茶房（二二八事件引爆地）", "lng": 121.5131, "lat": 25.0538, "radius": 35, "coordVerified": false, "text": "",
+          "sources": [
+            { "title": "維基百科：天馬茶房", "url": "https://zh.wikipedia.org/wiki/天馬茶房" },
+            { "title": "維基百科：二二八事件", "url": "https://zh.wikipedia.org/wiki/二二八事件" },
+            { "title": "二二八事件紀念基金會", "url": "https://www.228.org.tw/" } ] },
+        { "id": "yongle", "name": "永樂市場", "lng": 121.5102, "lat": 25.0545, "radius": 35, "coordVerified": false, "text": "",
+          "sources": [ { "title": "維基百科：永樂市場", "url": "https://zh.wikipedia.org/wiki/永樂市場" } ] },
+        { "id": "xiahai", "name": "臺北霞海城隍廟", "lng": 121.5100, "lat": 25.0557, "radius": 30, "coordVerified": false, "text": "",
+          "sources": [
+            { "title": "維基百科：臺北霞海城隍廟", "url": "https://zh.wikipedia.org/wiki/臺北霞海城隍廟" },
+            { "title": "國家文化資產網", "url": "https://nchdb.boch.gov.tw/" } ] },
+        { "id": "xinfangchun", "name": "新芳春茶行", "lng": 121.5098, "lat": 25.0568, "radius": 30, "coordVerified": false, "text": "",
+          "sources": [
+            { "title": "維基百科：新芳春茶行", "url": "https://zh.wikipedia.org/wiki/新芳春茶行" },
+            { "title": "《文化臺北》大稻埕手冊（臺北市文化局）", "url": "https://www-ws.gov.taipei/001/Upload/686/relfile/55437/8338315/8627111d-0653-4b96-81f4-bdb71d3d3832.pdf" } ] },
+        { "id": "lichunsheng", "name": "李春生紀念教會", "lng": 121.5092, "lat": 25.0563, "radius": 30, "coordVerified": false, "text": "",
+          "sources": [ { "title": "維基百科：李春生紀念教會", "url": "https://zh.wikipedia.org/wiki/李春生紀念教會" } ] },
+        { "id": "chentianlai", "name": "陳天來故居", "lng": 121.5090, "lat": 25.0582, "radius": 30, "coordVerified": false, "text": "",
+          "sources": [ { "title": "維基百科：陳天來故居", "url": "https://zh.wikipedia.org/wiki/陳天來故居" } ] },
+        { "id": "pier", "name": "大稻埕碼頭", "lng": 121.5081, "lat": 25.0570, "radius": 40, "coordVerified": false, "text": "",
+          "sources": [ { "title": "維基百科：大稻埕碼頭", "url": "https://zh.wikipedia.org/wiki/大稻埕碼頭" } ] }
+      ]
+    },
+    {
+      "id": "jiantan",
+      "name": "劍潭山徑",
+      "kind": "mountain",
+      "summary": "從捷運劍潭站上山，沿稜線眺望基隆河與台北盆地，走過劍潭傳說與臺灣神社的舊地。",
+      "distanceKm": 3.2,
+      "minutes": 120,
+      "stops": [
+        { "id": "jiantan-mrt", "name": "捷運劍潭站（起點）", "lng": 121.5250, "lat": 25.0846, "radius": 40, "coordVerified": false, "text": "",
+          "sources": [ { "title": "臺北市親山步道（大地處）", "url": "https://www-ws.gov.taipei/001/Upload/356/relfile/16485/125493/47cd1c57-205b-4783-9556-46ed88ddbc5b.pdf" } ] },
+        { "id": "jiantan-legend", "name": "劍潭的由來", "lng": 121.5268, "lat": 25.0838, "radius": 40, "coordVerified": false, "text": "",
+          "sources": [ { "title": "維基百科：劍潭", "url": "https://zh.wikipedia.org/wiki/劍潭" }, { "title": "維基百科：劍潭寺", "url": "https://zh.wikipedia.org/wiki/劍潭寺" } ] },
+        { "id": "laodifang", "name": "老地方觀景平台", "lng": 121.5305, "lat": 25.0855, "radius": 40, "coordVerified": false, "text": "",
+          "sources": [ { "title": "維基百科：劍潭山", "url": "https://zh.wikipedia.org/wiki/劍潭山" } ] },
+        { "id": "jiantan-peak", "name": "劍潭山稜線", "lng": 121.5350, "lat": 25.0872, "radius": 50, "coordVerified": false, "text": "",
+          "sources": [ { "title": "維基百科：劍潭山", "url": "https://zh.wikipedia.org/wiki/劍潭山" } ] },
+        { "id": "shrine", "name": "臺灣神社舊址（今圓山大飯店）", "lng": 121.5265, "lat": 25.0790, "radius": 50, "coordVerified": false, "text": "",
+          "sources": [ { "title": "維基百科：臺灣神社", "url": "https://zh.wikipedia.org/wiki/臺灣神社" }, { "title": "維基百科：圓山大飯店", "url": "https://zh.wikipedia.org/wiki/圓山大飯店" } ] }
+      ]
+    }
+  ]
+}
