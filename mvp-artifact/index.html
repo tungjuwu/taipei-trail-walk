@@ -1,0 +1,339 @@
+<!DOCTYPE html>
+<html lang="zh-Hant-TW">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>台北散步導覽 MVP 體驗</title>
+<meta name="claude:search" content="台北散步導覽 App 的可操作原型：選一條路線（大稻埕文化徑或劍潭山徑），在地圖上按「模擬散步」，看藍點沿路線前進，走到站牌時自動跳出景點介紹並用語音朗讀。像一個步道導覽或語音導覽 App 的 MVP 展示，有編號站牌、底部抽屜與進度條。">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;700;900&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;
+--ground:light-dark(#f7f5ef,#151a18);--paper:light-dark(#fff,#1f2623);--ink:light-dark(#1c2321,#eef0ea);--ink2:light-dark(#4d5652,#b4bcb6);
+--line:light-dark(#ddd8cc,#35403b);--culture:#b2401f;--mountain:#2f6b4f;--here:#1764c0;--warn:#a86500;--c:var(--culture)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%;margin:0}
+body{background:var(--ground);color:var(--ink);font:17px/1.6 "Noto Sans TC",system-ui,sans-serif;overflow:hidden}
+button{font:inherit;color:inherit;cursor:pointer}
+button:focus-visible,a:focus-visible{outline:3px solid var(--c);outline-offset:2px}
+.stage{height:100%;display:grid;grid-template-columns:minmax(0,1fr);}
+@media(min-width:900px){.stage{grid-template-columns:minmax(0,430px) minmax(0,1fr);gap:0}.about{display:block!important}}
+.app{position:relative;height:100%;overflow:hidden;background:var(--ground);border-right:1px solid var(--line)}
+.about{display:none;overflow:auto;padding:48px clamp(24px,5vw,72px);background:var(--paper)}
+.about h2{font-size:clamp(30px,3.4vw,44px);line-height:1.1;font-weight:900;margin:0 0 16px;max-width:16em}
+.about p,.about li{max-width:36em;color:var(--ink2)}
+.about h3{font-size:19px;margin:32px 0 8px}
+.about ol{padding-left:1.2em}.about b{color:var(--ink)}
+.steps{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px;margin:24px 0;padding:0;list-style:none}
+.steps li{background:var(--ground);padding:16px;border-radius:12px;color:var(--ink)}
+.steps span{display:inline-grid;place-items:center;width:30px;height:30px;border-radius:50%;background:var(--ink);color:var(--ground);font-weight:700;font-size:15px;margin-bottom:6px}
+small,.hint{font-size:14px;color:var(--ink2)}
+
+/* 首頁 */
+.home{height:100%;overflow:auto;padding:28px 20px 40px}
+.home h1{font-size:32px;line-height:1.1;font-weight:900;margin:8px 0 6px}
+.home>p{color:var(--ink2);margin:0 0 24px}
+.routes{list-style:none;margin:0;padding:0;border-top:1px solid var(--line)}
+.routes a{display:grid;grid-template-columns:56px minmax(0,1fr);gap:14px;padding:18px 0;border-bottom:1px solid var(--line);color:inherit;text-decoration:none}
+.routes .badge{width:56px;height:56px;border-radius:50%;display:grid;place-items:center;color:#fff;font-weight:900;font-size:20px}
+.routes b{font-size:21px;display:block}
+.routes .meta{font-size:15px;color:var(--ink2);font-variant-numeric:tabular-nums}
+.routes .sum{font-size:15px;margin-top:4px}
+.prog{font-size:14px;font-weight:700;color:var(--c)}
+
+/* 導覽頁 */
+.guide{position:absolute;inset:0}
+.map{position:absolute;inset:0;overflow:auto;background:#ece9e1;touch-action:pan-x pan-y;scrollbar-width:none}
+.map::-webkit-scrollbar{display:none}
+.canvas{position:relative;margin:30vh 50vw 65vh}
+.canvas img{display:block;width:100%;height:100%;user-select:none;-webkit-user-drag:none}
+.canvas svg{position:absolute;inset:0;width:100%;height:100%}
+.pin{position:absolute;transform:translate(-50%,-50%);width:34px;height:34px;border-radius:50%;border:3px solid #fff;background:var(--c);color:#fff;font-weight:900;font-size:16px;display:grid;place-items:center;box-shadow:0 2px 6px #0005;padding:0;transition:transform .2s}
+.pin.next{width:46px;height:46px;font-size:20px;background:#fff;color:var(--c);border:5px solid var(--c);z-index:2}
+.pin.done{opacity:.45}
+.me{position:absolute;width:20px;height:20px;margin:-10px 0 0 -10px;border-radius:50%;background:var(--here);border:3px solid #fff;box-shadow:0 0 0 8px #1764c033;z-index:3;pointer-events:none}
+.topbar{position:absolute;top:0;left:0;right:0;display:flex;align-items:center;gap:10px;padding:12px;background:linear-gradient(var(--ground) 60%,transparent)}
+.topbar h1{flex:1;font-size:20px;margin:0;font-weight:900;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.icon-btn{width:48px;height:48px;border-radius:50%;border:1px solid var(--line);background:var(--paper);display:grid;place-items:center;flex:none;box-shadow:0 1px 4px #0002}
+.icon-btn:disabled{opacity:.4;cursor:default}
+.zoom{position:absolute;right:12px;top:76px;display:grid;gap:8px}
+.attr{position:absolute;left:8px;top:72px;font-size:12px;background:#fffd;color:#333;padding:2px 6px;border-radius:4px}
+.gps{position:absolute;left:12px;right:72px;top:104px;margin:0;padding:8px 12px;border-radius:8px;background:var(--paper);font-size:15px;box-shadow:0 1px 4px #0002}
+
+.sim{position:absolute;left:12px;right:12px;bottom:120px;display:flex;gap:8px;align-items:center;justify-content:flex-end;flex-wrap:wrap}
+.sim .go{height:52px;padding:0 22px;border-radius:26px;border:0;background:var(--here);color:#fff;font-weight:700;box-shadow:0 2px 8px #0004}
+.speed{display:flex;background:var(--paper);border-radius:26px;padding:4px;box-shadow:0 1px 4px #0003}
+.speed button{height:44px;min-width:52px;border:0;border-radius:22px;background:none;font-size:15px;font-variant-numeric:tabular-nums}
+.speed button[aria-pressed=true]{background:var(--ink);color:var(--ground)}
+
+.sheet{position:absolute;left:0;right:0;bottom:0;background:var(--paper);border-radius:18px 18px 0 0;box-shadow:0 -2px 12px #0003;max-height:70%;display:flex;flex-direction:column}
+.sheet-head{display:block;width:100%;text-align:left;border:0;background:none;padding:10px 20px 16px}
+.sheet-head:before{content:"";display:block;width:40px;height:5px;border-radius:3px;background:var(--line);margin:0 auto 10px}
+.sheet-head b{display:block;font-size:18px;line-height:1.35}
+.sheet-head small{font-variant-numeric:tabular-nums}
+.bar{display:block;height:6px;background:var(--line);border-radius:3px;margin-top:10px;overflow:hidden}
+.bar i{display:block;height:100%;background:var(--c);transition:width .3s}
+.sheet-body{overflow:auto;padding:0 20px 20px}
+.stops{list-style:none;margin:0;padding:0}
+.stops button{display:flex;gap:12px;align-items:center;width:100%;min-height:52px;border:0;border-top:1px solid var(--line);background:none;text-align:left;padding:6px 0}
+.stops button.done{color:var(--ink2)}
+.num{flex:none;width:32px;height:32px;border-radius:50%;background:var(--c);color:#fff;font-weight:900;font-size:15px;display:grid;place-items:center}
+.done .num{opacity:.45}
+.settings{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;padding-top:12px;border-top:1px solid var(--line)}
+.settings label{display:flex;gap:8px;align-items:center;min-height:44px}
+.settings input{width:22px;height:22px;accent-color:var(--c)}
+.text-btn{border:0;background:none;color:var(--c);font-weight:700;min-height:44px}
+
+.panel{position:absolute;left:0;right:0;bottom:0;max-height:78%;overflow:auto;background:var(--paper);border-radius:18px 18px 0 0;box-shadow:0 -4px 20px #0004;padding:18px 20px 24px;z-index:5;animation:rise .24s ease-out}
+@keyframes rise{from{transform:translateY(40px);opacity:0}}
+@media(prefers-reduced-motion:reduce){.panel{animation:none}.pin,.bar i{transition:none}}
+.panel-head{display:flex;gap:12px;align-items:center}
+.panel-head .num{width:44px;height:44px;font-size:20px}
+.panel h2{flex:1;font-size:24px;line-height:1.25;margin:0}
+.arrived{font-size:14px;font-weight:700;color:var(--c);margin:0 0 6px}
+.actions{display:flex;gap:10px;flex-wrap:wrap;margin:16px 0}
+.play{height:52px;padding:0 22px;border-radius:26px;border:2px solid var(--c);background:var(--c);color:#fff;font-weight:700}
+.play[aria-pressed=true]{background:var(--paper);color:var(--c)}
+.cont{height:52px;padding:0 22px;border-radius:26px;border:2px solid var(--line);background:none;font-weight:700}
+.stop-text{margin:0 0 6px}
+.draft{display:inline-block;font-size:13px;color:var(--warn);border:1px solid currentColor;border-radius:4px;padding:0 6px;margin-bottom:8px}
+.sources h3{font-size:15px;margin:16px 0 4px;color:var(--ink2)}
+.sources ul{margin:0;padding-left:1.2em;font-size:15px}
+.sources a{color:var(--c)}
+</style>
+</head>
+<body>
+<div class="stage">
+  <main class="app" id="app"><div class="home"><h1>台北散步</h1><p>載入中…</p></div></main>
+  <aside class="about">
+    <h2>邊走邊聽：手機知道你走到哪，在對的地點說故事</h2>
+    <p>這是依 <b>claude/bootstrap</b> 分支的 PRD 與設計規範做的可操作原型。網頁版沒辦法取得 GPS，所以用「模擬散步」讓藍點沿路線前進，體驗到站觸發的感覺。</p>
+    <ol class="steps">
+      <li><span>1</span><br>在左邊選一條路線</li>
+      <li><span>2</span><br>按「模擬散步」，可切換 ×20／×60 倍速</li>
+      <li><span>3</span><br>走進站牌範圍：震動＋面板升起＋自動朗讀</li>
+      <li><span>4</span><br>也可以直接點地圖，把自己「瞬移」到那裡</li>
+    </ol>
+    <h3>跟正式 App 的差異</h3>
+    <ol>
+      <li>底圖是 NLSC 電子地圖預先截好的靜態圖（不能縮放到別區）；正式版是 MapLibre 即時圖磚，可切等高線、空照。</li>
+      <li>大稻埕的站點位置依 NLSC 地圖上的標註對齊，路線沿街道畫；劍潭山徑仍是站點直線相連（PRD 待辦 2）。兩條都還沒實地校正。</li>
+      <li>景點文字是體驗用的<b>示意稿</b>，正式內容由負責人撰寫並核對出處。</li>
+      <li>模擬時到站會暫停，方便你聽完；真實行走不會暫停。</li>
+    </ol>
+    <h3>想請大家留意的體驗問題</h3>
+    <ol>
+      <li>大稻埕第 3 → 4 站要往東繞到新芳春茶行再折回河邊，順序是否要調整？</li>
+      <li>語音是瀏覽器內建 TTS，聲音品質是否可接受？</li>
+      <li>地理圍欄半徑 30–40 公尺，在窄巷裡會不會太早觸發？</li>
+    </ol>
+    <p class="hint">底圖 © 內政部國土測繪中心（政府資料開放授權）。</p>
+  </aside>
+</div>
+
+<script>
+{
+const ROUTES=[
+{id:'dadaocheng',name:'大稻埕文化徑',kind:'culture',km:1.9,min:60,
+ summary:'從二二八的起點走到淡水河畔，經過茶行、城隍廟與洋樓，看見大稻埕百年的商業與人。',
+ img:'dadaocheng.jpg',w:1240,h:1212,mpp:0.541,
+ path:[[830,1062],[830,1048],[528,1048],[528,830],[520,700],[495,418],[983,418],[300,420],[300,790],[205,790],[205,601],[205,440],[150,440],[60,466]],
+ stops:[
+ {id:'tianma',name:'天馬茶房（二二八事件引爆地）',x:830,y:1062,r:35,
+  text:'1947 年 2 月 27 日傍晚，專賣局查緝員在天馬茶房附近取締私菸，打傷販菸的婦人，混亂中開槍誤擊圍觀民眾。隔天，憤怒蔓延成席捲全台的二二八事件。',
+  src:[['維基百科：天馬茶房','https://zh.wikipedia.org/wiki/天馬茶房'],['二二八事件紀念基金會','https://www.228.org.tw/']]},
+ {id:'yongle',name:'永樂市場',x:570,y:828,r:35,
+  text:'日治時期設立的市場，戰後成為全台重要的布料批發集散地。現在走上二樓，仍能看到成排的布行與裁縫師傅。',
+  src:[['維基百科：永樂市場','https://zh.wikipedia.org/wiki/永樂市場']]},
+ {id:'xiahai',name:'臺北霞海城隍廟',x:547,y:688,r:30,
+  text:'1859 年落成，供奉從福建同安迎來的霞海城隍。廟很小，卻因為月下老人香火鼎盛；每年農曆五月十三日的迎城隍，是大稻埕一年一度的大事。',
+  src:[['維基百科：臺北霞海城隍廟','https://zh.wikipedia.org/wiki/臺北霞海城隍廟'],['國家文化資產網','https://nchdb.boch.gov.tw/']]},
+ {id:'xinfangchun',name:'新芳春茶行',x:983,y:383,r:30,
+  text:'1934 年由茶商王連河興建，把住家、茶葉精製工廠與倉庫放在同一棟樓裡，是大稻埕茶葉外銷年代留下來的完整見證。',
+  src:[['維基百科：新芳春茶行','https://zh.wikipedia.org/wiki/新芳春茶行']]},
+ {id:'lichunsheng',name:'李春生紀念教會',x:177,y:789,r:30,
+  text:'紀念茶商李春生。他推動台灣烏龍茶外銷，也是虔誠的基督徒；這座紅磚教堂在 1930 年代由他的後代捐建。',
+  src:[['維基百科：李春生紀念教會','https://zh.wikipedia.org/wiki/李春生紀念教會']]},
+ {id:'chentianlai',name:'陳天來故居',x:214,y:601,r:30,
+  text:'茶商陳天來的宅邸，1920 年代落成，三層樓的立面有繁複的巴洛克式裝飾，是當年茶商財力的展示。',
+  src:[['維基百科：陳天來故居','https://zh.wikipedia.org/wiki/陳天來故居']]},
+ {id:'pier',name:'大稻埕碼頭',x:46,y:466,r:40,
+  text:'清末淡水河航運興盛，茶葉從這一帶的河岸裝船出口，大稻埕因此繁榮。現在這裡是看淡水河夕陽的地方，散步就在這裡結束。',
+  src:[['維基百科：大稻埕碼頭','https://zh.wikipedia.org/wiki/大稻埕碼頭']]}
+ ]},
+{id:'jiantan',name:'劍潭山徑',kind:'mountain',km:3.2,min:120,
+ summary:'從捷運劍潭站上山，沿稜線眺望基隆河與台北盆地，走過劍潭傳說與臺灣神社的舊地。',
+ img:'jiantan.jpg',w:1189,h:1100,mpp:1.082,
+ path:null,
+ stops:[
+ {id:'jiantan-mrt',name:'捷運劍潭站（起點）',x:128,y:396,r:40,
+  text:'從劍潭站出站，過中山北路往山邊走，就能找到上山的步道入口。山徑有階梯與陡坡，記得帶水。',
+  src:[['臺北市親山步道（大地處）','https://www-ws.gov.taipei/001/Upload/356/relfile/16485/125493/47cd1c57-205b-4783-9556-46ed88ddbc5b.pdf']]},
+ {id:'jiantan-legend',name:'劍潭的由來',x:296,y:478,r:40,
+  text:'山腳下的基隆河曾在這裡形成深潭。關於「劍潭」的名字有不同傳說：有人說是鄭成功投劍入潭，也有人說是荷蘭人把劍插在潭邊的樹上。',
+  src:[['維基百科：劍潭','https://zh.wikipedia.org/wiki/劍潭'],['維基百科：劍潭寺','https://zh.wikipedia.org/wiki/劍潭寺']]},
+ {id:'laodifang',name:'老地方觀景平台',x:641,y:303,r:40,
+  text:'視野一下打開：腳下是基隆河，對面是圓山大飯店，天氣好時能看到遠方的臺北 101。',
+  src:[['維基百科：劍潭山','https://zh.wikipedia.org/wiki/劍潭山']]},
+ {id:'jiantan-peak',name:'劍潭山稜線',x:1060,y:128,r:50,
+  text:'沿著稜線前進，北邊是士林的街區，南邊是基隆河與大直。這段路起伏不大，適合放慢腳步。',
+  src:[['維基百科：劍潭山','https://zh.wikipedia.org/wiki/劍潭山']]},
+ {id:'shrine',name:'臺灣神社舊址（今圓山大飯店）',x:268,y:972,r:50,
+  text:'1901 年，日本人在劍潭山麓建立臺灣神社。戰後原址改建為圓山大飯店，今天看到的宮殿式大樓在 1973 年完工。',
+  src:[['維基百科：臺灣神社','https://zh.wikipedia.org/wiki/臺灣神社'],['維基百科：圓山大飯店','https://zh.wikipedia.org/wiki/圓山大飯店']]}
+ ]}
+];
+const COLOR={culture:'#b2401f',mountain:'#2f6b4f'};
+const app=document.getElementById('app');
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const store={get(k,d){try{return JSON.parse(localStorage.getItem(k))??d}catch{return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch{}}};
+const canSpeak='speechSynthesis' in window;
+const fmt=m=>m<1000?`${Math.round(m/10)*10} 公尺`:`${(m/1000).toFixed(1)} 公里`;
+let zhVoice=null;
+if(canSpeak){const pick=()=>{zhVoice=speechSynthesis.getVoices().find(v=>/zh[-_]TW/i.test(v.lang))||speechSynthesis.getVoices().find(v=>/^zh/i.test(v.lang))||null};pick();speechSynthesis.onvoiceschanged=pick}
+function speak(t,done){if(!canSpeak)return done?.();try{speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(t);u.lang='zh-TW';if(zhVoice)u.voice=zhVoice;u.rate=1;u.onend=u.onerror=()=>done?.();speechSynthesis.speak(u)}catch{done?.()}}
+function hush(){try{canSpeak&&speechSynthesis.cancel()}catch{}}
+
+let S=null,raf=0;
+
+function home(){
+  cancelAnimationFrame(raf);hush();S=null;
+  document.documentElement.style.setProperty('--c',COLOR.culture);
+  app.innerHTML=`<div class="home"><h1>台北散步</h1><p>選一條路線，手機會在對的地點說故事給你聽。</p>
+  <ul class="routes">${ROUTES.map(r=>{const v=store.get('visited:'+r.id,[]).length;return `<li><a href="#${r.id}" style="--c:${COLOR[r.kind]}">
+   <span class="badge" style="background:${COLOR[r.kind]}">${r.kind==='culture'?'文':'山'}</span>
+   <span><b>${esc(r.name)}</b><span class="meta">${r.kind==='culture'?'文化徑':'山徑'} · ${r.km} 公里 · 約 ${r.min} 分鐘 · ${r.stops.length} 站</span>
+   <div class="sum">${esc(r.summary)}</div>${v?`<div class="prog">已到 ${v}／${r.stops.length} 站，點進去繼續</div>`:''}</span></a></li>`}).join('')}</ul>
+  <p class="hint" style="margin-top:24px">景點文字為體驗用示意稿，正式內容撰寫中。</p></div>`;
+}
+
+function guide(r){
+  cancelAnimationFrame(raf);hush();
+  const path=r.path||r.stops.map(s=>[s.x,s.y]);
+  const seg=[0];for(let i=1;i<path.length;i++)seg.push(seg[i-1]+Math.hypot(path[i][0]-path[i-1][0],path[i][1]-path[i-1][1]));
+  S={r,path,seg,total:seg.at(-1),t:0,me:null,visited:new Set(store.get('visited:'+r.id,[])),open:null,arrived:false,speaking:false,auto:store.get('auto',true),list:false,run:false,speed:20,scale:innerWidth<600?.6:.8,follow:true};
+  document.documentElement.style.setProperty('--c',COLOR[r.kind]);
+  app.innerHTML=`<div class="guide">
+   <div class="map" id="map"><div class="canvas" id="cv" style="width:${r.w*S.scale}px;height:${r.h*S.scale}px">
+     <img src="${r.img}" alt="${esc(r.name)}周邊地圖" draggable="false">
+     <svg viewBox="0 0 ${r.w} ${r.h}" aria-hidden="true">
+       <polyline points="${path.join(' ')}" fill="none" stroke="#fff" stroke-width="13" stroke-linejoin="round" stroke-linecap="round"/>
+       <polyline points="${path.join(' ')}" fill="none" stroke="${COLOR[r.kind]}" stroke-width="7" stroke-linejoin="round" stroke-linecap="round" ${r.path?'':'stroke-dasharray="14 10"'}/>
+       <polyline id="walked" fill="none" stroke="#fff" stroke-opacity=".6" stroke-width="7" stroke-linejoin="round" stroke-linecap="round"/>
+       <g id="fences"></g>
+     </svg>
+     <div id="pins"></div><div class="me" id="me" hidden></div>
+   </div></div>
+   <div class="topbar">
+     <a href="#" class="icon-btn" aria-label="回到路線列表"><svg viewBox="0 0 24 24" width="22" height="22"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></a>
+     <h1>${esc(r.name)}</h1>
+     <button class="icon-btn" id="locate" aria-label="回到我的位置"><svg viewBox="0 0 24 24" width="22" height="22"><circle cx="12" cy="12" r="4" fill="currentColor"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><circle cx="12" cy="12" r="7.5" fill="none" stroke="currentColor" stroke-width="2"/></svg></button>
+   </div>
+   <span class="attr">© 內政部國土測繪中心${r.path?'':' · 路線線形待補，暫以虛線連接站點'}</span>
+   <div class="zoom"><button class="icon-btn" id="zin" aria-label="放大">＋</button><button class="icon-btn" id="zout" aria-label="縮小">－</button></div>
+   <div class="sim"><div class="speed" role="group" aria-label="模擬速度">${[20,60].map(v=>`<button data-sp="${v}" aria-pressed="${v===S.speed}">×${v}</button>`).join('')}</div>
+     <button class="go" id="go">模擬散步</button></div>
+   <section class="sheet" id="sheet" aria-label="路線進度"></section>
+   <div id="panel"></div>
+  </div>`;
+  const map=app.querySelector('#map'),cv=app.querySelector('#cv');
+  app.querySelector('#go').onclick=()=>{S.run?pause():start()};
+  app.querySelectorAll('[data-sp]').forEach(b=>b.onclick=()=>{S.speed=+b.dataset.sp;app.querySelectorAll('[data-sp]').forEach(x=>x.setAttribute('aria-pressed',x===b))});
+  app.querySelector('#locate').onclick=()=>{S.follow=true;center(true)};
+  const zoom=f=>{const cx=(map.scrollLeft-cv.offsetLeft+map.clientWidth/2)/S.scale,cy=(map.scrollTop-cv.offsetTop+map.clientHeight/2)/S.scale;S.scale=Math.min(1.4,Math.max(.35,S.scale*f));cv.style.width=r.w*S.scale+'px';cv.style.height=r.h*S.scale+'px';map.scrollTo(cv.offsetLeft+cx*S.scale-map.clientWidth/2,cv.offsetTop+cy*S.scale-map.clientHeight/2)};
+  app.querySelector('#zin').onclick=()=>zoom(1.25);app.querySelector('#zout').onclick=()=>zoom(.8);
+  map.addEventListener('pointerdown',()=>S.follow=false);
+  cv.addEventListener('click',e=>{if(e.target.closest('.pin'))return;const b=cv.getBoundingClientRect();const x=(e.clientX-b.left)/S.scale,y=(e.clientY-b.top)/S.scale;pause();S.me=[x,y];S.t=nearestT(x,y);place();check()});
+  S.me=[path[0][0]-30,path[0][1]+40];
+  drawPins();drawSheet();drawPanel();
+  place();
+  requestAnimationFrame(()=>{const n=next()||r.stops[0];map.scrollTo(cv.offsetLeft+n.x*S.scale-map.clientWidth/2,cv.offsetTop+n.y*S.scale-map.clientHeight/2.6)});
+}
+
+function nearestT(x,y){let best=[1e9,0];const p=S.path;for(let i=1;i<p.length;i++){const[a,b]=[p[i-1],p[i]];const dx=b[0]-a[0],dy=b[1]-a[1],L=dx*dx+dy*dy||1;let u=((x-a[0])*dx+(y-a[1])*dy)/L;u=Math.max(0,Math.min(1,u));const d=Math.hypot(a[0]+u*dx-x,a[1]+u*dy-y);if(d<best[0])best=[d,S.seg[i-1]+u*Math.sqrt(L)]}return best[1]}
+function at(t){const p=S.path,g=S.seg;let i=1;while(i<g.length-1&&g[i]<t)i++;const u=(t-g[i-1])/((g[i]-g[i-1])||1);return[p[i-1][0]+(p[i][0]-p[i-1][0])*u,p[i-1][1]+(p[i][1]-p[i-1][1])*u]}
+function next(){return S.r.stops.find(s=>!S.visited.has(s.id))||null}
+function distM(s){return S.me?Math.hypot(S.me[0]-s.x,S.me[1]-s.y)*S.r.mpp:null}
+
+function drawPins(){
+  const n=next();
+  app.querySelector('#pins').innerHTML=S.r.stops.map((s,i)=>`<button class="pin${S.visited.has(s.id)?' done':''}${s===n?' next':''}" data-i="${i}" style="left:${s.x/S.r.w*100}%;top:${s.y/S.r.h*100}%" aria-label="第 ${i+1} 站 ${esc(s.name)}">${i+1}</button>`).join('');
+  app.querySelectorAll('.pin').forEach(b=>b.onclick=()=>{S.open=S.r.stops[+b.dataset.i];S.arrived=false;drawPanel()});
+  app.querySelector('#fences').innerHTML=n?`<circle cx="${n.x}" cy="${n.y}" r="${(n.r+8)/S.r.mpp}" fill="${COLOR[S.r.kind]}" fill-opacity=".12" stroke="${COLOR[S.r.kind]}" stroke-opacity=".5" stroke-dasharray="6 6"/>`:'';
+}
+function drawSheet(){
+  const r=S.r,n=next(),i=n?r.stops.indexOf(n):-1,d=n&&distM(n);
+  const el=app.querySelector('#sheet');
+  el.innerHTML=`<button class="sheet-head" id="sh" aria-expanded="${S.list}">${n?`<b>下一站 ${i+1}／${r.stops.length}：${esc(n.name)}</b><small>${d!=null?`直線距離約 ${fmt(d)}`:'開啟定位後顯示距離'}</small>`:`<b>走完了！${r.stops.length} 站都到過</b><small>謝謝你一起散步</small>`}
+   <span class="bar"><i style="width:${S.visited.size/r.stops.length*100}%"></i></span></button>
+   ${S.list?`<div class="sheet-body"><ol class="stops">${r.stops.map((s,k)=>`<li><button data-k="${k}" class="${S.visited.has(s.id)?'done':''}"><span class="num">${k+1}</span>${esc(s.name)}${S.visited.has(s.id)?'<small>　已到</small>':''}</button></li>`).join('')}</ol>
+   <div class="settings"><label><input type="checkbox" id="auto" ${S.auto?'checked':''} ${canSpeak?'':'disabled'}> 到站自動朗讀</label><button class="text-btn" id="reset">重新開始</button></div>
+   ${canSpeak?'':'<p class="hint">這個瀏覽器不支援語音朗讀，景點會以文字顯示。</p>'}</div>`:''}`;
+  el.querySelector('#sh').onclick=()=>{S.list=!S.list;drawSheet()};
+  el.querySelectorAll('[data-k]').forEach(b=>b.onclick=()=>{S.open=r.stops[+b.dataset.k];S.arrived=false;drawPanel()});
+  const a=el.querySelector('#auto');if(a)a.onchange=()=>{S.auto=a.checked;store.set('auto',S.auto)};
+  const rs=el.querySelector('#reset');if(rs)rs.onclick=()=>{pause();S.visited.clear();store.set('visited:'+r.id,[]);S.t=0;S.me=[S.path[0][0]-30,S.path[0][1]+40];place();drawPins();drawSheet()};
+}
+function drawPanel(){
+  const el=app.querySelector('#panel'),s=S.open;
+  app.querySelector('.sim').style.display=s?'none':'';
+  if(!s){el.innerHTML='';return}
+  const i=S.r.stops.indexOf(s);
+  el.innerHTML=`<section class="panel" role="dialog" aria-labelledby="pt">
+   ${S.arrived?`<p class="arrived">你到了第 ${i+1} 站</p>`:''}
+   <div class="panel-head"><span class="num">${i+1}</span><h2 id="pt">${esc(s.name)}</h2>
+   <button class="icon-btn" id="close" aria-label="關閉"><svg viewBox="0 0 24 24" width="22" height="22"><path d="M6 6l12 12M18 6L6 18" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg></button></div>
+   <div class="actions">${canSpeak?`<button class="play" id="play" aria-pressed="${S.speaking}">${S.speaking?'停止朗讀':'朗讀這一站'}</button>`:''}
+   ${S.arrived&&next()?`<button class="cont" id="cont">繼續走</button>`:''}</div>
+   <span class="draft">示意稿，非正式內容</span>
+   <p class="stop-text">${esc(s.text)}</p>
+   <div class="sources"><h3>資料出處</h3><ul>${s.src.map(([t,u])=>`<li><a href="${esc(u)}" target="_blank" rel="noreferrer">${esc(t)}</a></li>`).join('')}</ul></div>
+   <p class="hint">站點位置尚未實地校正，可能有數十公尺誤差。</p></section>`;
+  el.querySelector('#close').onclick=()=>{S.open=null;hush();S.speaking=false;drawPanel()};
+  const p=el.querySelector('#play');if(p)p.onclick=()=>toggleSpeak(s);
+  const c=el.querySelector('#cont');if(c)c.onclick=()=>{S.open=null;hush();S.speaking=false;drawPanel();start()};
+}
+const narration=s=>`第 ${S.r.stops.indexOf(s)+1} 站，${s.name}。${s.text}`;
+function toggleSpeak(s){if(S.speaking){hush();S.speaking=false;drawPanel();return}S.speaking=true;drawPanel();speak(narration(s),()=>{if(S&&S.open===s){S.speaking=false;drawPanel()}})}
+
+function place(){
+  const me=app.querySelector('#me');me.hidden=!S.me;if(!S.me)return;
+  me.style.left=S.me[0]/S.r.w*100+'%';me.style.top=S.me[1]/S.r.h*100+'%';
+  const pts=[];for(let i=0;i<S.path.length&&S.seg[i]<=S.t;i++)pts.push(S.path[i]);if(S.t>0)pts.push(at(S.t));
+  app.querySelector('#walked').setAttribute('points',pts.join(' '));
+  if(S.follow)center(false);
+}
+function center(smooth){const map=app.querySelector('#map'),cv=app.querySelector('#cv');if(!S.me)return;const x=cv.offsetLeft+S.me[0]*S.scale-map.clientWidth/2,y=cv.offsetTop+S.me[1]*S.scale-map.clientHeight*0.42;
+  if(smooth)map.scrollTo({left:x,top:y,behavior:'smooth'});else{const dx=x-map.scrollLeft,dy=y-map.scrollTop;if(Math.abs(dx)>map.clientWidth*.25||Math.abs(dy)>map.clientHeight*.2)map.scrollTo(map.scrollLeft+dx*.08,map.scrollTop+dy*.08)}}
+function check(){
+  const hit=S.r.stops.find(s=>!S.visited.has(s.id)&&distM(s)<=s.r+8);
+  drawSheet();
+  if(!hit)return;
+  S.visited.add(hit.id);store.set('visited:'+S.r.id,[...S.visited]);
+  try{navigator.vibrate?.([200,100,200])}catch{}
+  pause();S.open=hit;S.arrived=true;drawPins();
+  if(S.auto&&canSpeak){S.speaking=true;speak(narration(hit),()=>{if(S&&S.open===hit){S.speaking=false;drawPanel()}})}
+  drawPanel();drawSheet();
+  const map=app.querySelector('#map'),cv=app.querySelector('#cv');map.scrollTo({left:cv.offsetLeft+S.me[0]*S.scale-map.clientWidth/2,top:cv.offsetTop+S.me[1]*S.scale-map.clientHeight*.18,behavior:'smooth'});
+}
+function start(){
+  if(S.t>=S.total-1){S.t=0}
+  S.run=true;S.follow=true;app.querySelector('#go').textContent='暫停';
+  if(canSpeak){try{speechSynthesis.resume()}catch{}}
+  let last=performance.now(),lastSheet=0;
+  const step=now=>{if(!S||!S.run)return;const dt=Math.min(.1,(now-last)/1000);last=now;
+    S.t=Math.min(S.total,S.t+1.25*S.speed*dt/S.r.mpp);S.me=at(S.t);place();
+    if(now-lastSheet>250){lastSheet=now;check()}
+    if(S.t>=S.total){check();pause();return}
+    raf=requestAnimationFrame(step)};
+  raf=requestAnimationFrame(step);
+}
+function pause(){if(!S)return;S.run=false;cancelAnimationFrame(raf);const g=app.querySelector('#go');if(g)g.textContent=S.t>0&&S.t<S.total?'繼續模擬':'模擬散步'}
+
+function route(){const id=location.hash.slice(1);const r=ROUTES.find(x=>x.id===id);r?guide(r):home()}
+addEventListener('hashchange',route);route();
+}
+</script>
+</body>
+</html>
