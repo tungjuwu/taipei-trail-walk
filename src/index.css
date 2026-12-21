@@ -1,0 +1,3 @@
+body { margin: 0; font-family: "Noto Sans TC", system-ui, sans-serif; }
+.card { position: fixed; left: 12px; right: 12px; bottom: 16px; background: #fff; color: #13242e; padding: 16px; border-radius: 12px; box-shadow: 0 6px 24px rgba(0,0,0,.25); }
+.card h2 { margin: 0 0 8px; }
