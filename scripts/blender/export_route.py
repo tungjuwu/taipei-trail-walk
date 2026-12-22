@@ -128,6 +128,7 @@ def main() -> None:
 
     terr = np.asarray(mosaic(TERRAIN_URL, "terrarium", args.terrain_zoom, bbox), dtype=np.float32)
     height = terr[..., 0] * 256 + terr[..., 1] + terr[..., 2] / 256 - 32768
+    height = np.maximum(height, 0)  # 河道、海面在全球 DEM 常有負值雜訊，壓平成水面
     np.save(out / "height.npy", height.astype(np.float32))
     print(f"  高程 {height.shape[1]}×{height.shape[0]}，{height.min():.0f}–{height.max():.0f} m")
 
