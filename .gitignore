@@ -25,3 +25,4 @@ dist-ssr
 
 # Blender 素材包與渲染輸出（scripts/blender）
 build
+.venv

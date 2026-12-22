@@ -40,6 +40,7 @@ def parse_args() -> argparse.Namespace:
     ap.add_argument("--anim", action="store_true", help="渲染沿路線飛越動畫")
     ap.add_argument("--seconds", type=float, default=12)
     ap.add_argument("--fps", type=int, default=24)
+    ap.add_argument("--resume", action="store_true", help="動畫中斷後接續：保留已渲染的影格，只算缺的")
     ap.add_argument("--res", type=int, nargs=2, default=[1600, 900], metavar=("W", "H"))
     ap.add_argument("--anim-res", type=int, nargs=2, default=[1280, 720], metavar=("W", "H"))
     ap.add_argument("--samples", type=int, default=32)
@@ -339,7 +340,9 @@ def main():
         animate_flyover(scene, cam, t, pts, args.seconds, args.fps, overview_loc, overview_target)
         bpy.ops.wm.save_as_mainfile(filepath=str(blend))
         frames_dir = bundle / "frames"
-        shutil.rmtree(frames_dir, ignore_errors=True)
+        if not args.resume:
+            shutil.rmtree(frames_dir, ignore_errors=True)
+        scene.render.use_overwrite = not args.resume
         scene.render.image_settings.file_format = "PNG"
         scene.render.filepath = str(frames_dir / "f_")
         bpy.ops.render.render(animation=True)
